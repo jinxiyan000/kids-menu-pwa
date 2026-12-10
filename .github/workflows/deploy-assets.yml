@@ -24,9 +24,9 @@ jobs:
             if [ "$size" -lt 200 ]; then echo "failed: $1 ($size bytes)"; exit 1; fi
             echo "ok $1 $size"
           }
-          fetch index.html https://aka.doubaocdn.com/s/xUGwVeMNGy
-          fetch manifest.json https://aka.doubaocdn.com/s/vTz4DRMNWz
-          fetch sw.js https://aka.doubaocdn.com/s/KjHxVpDeOU
+          fetch index.html https://aka.doubaocdn.com/s/i8mXkVEMVJ
+          fetch manifest.json https://aka.doubaocdn.com/s/iJmJLGIMb2
+          fetch sw.js https://aka.doubaocdn.com/s/R2fWfIfx65
           fetch icon-192.png https://aka.doubaocdn.com/s/W0dV431iVJ
           fetch icon-512.png https://aka.doubaocdn.com/s/NQawgL55tW
           fetch images/dish_01.jpg https://aka.doubaocdn.com/s/WS4A8qaz6o
@@ -51,6 +51,15 @@ jobs:
           fetch images/dish_20.jpg https://aka.doubaocdn.com/s/O5tHPG0Vbj
           fetch images/dish_21.jpg https://aka.doubaocdn.com/s/7QraddKYyt
           fetch images/dish_22.jpg https://aka.doubaocdn.com/s/PiFnu77bmg
+          fetch images/dish_23.jpg https://aka.doubaocdn.com/s/5rsqSILL0u
+          fetch images/dish_24.jpg https://aka.doubaocdn.com/s/eOTiCIZhRs
+          fetch images/dish_25.jpg https://aka.doubaocdn.com/s/f1z3l8VvT4
+          fetch images/dish_26.jpg https://aka.doubaocdn.com/s/Bpb49OiVaV
+          fetch images/dish_27.jpg https://aka.doubaocdn.com/s/jJADnwGUu4
+          fetch images/dish_28.jpg https://aka.doubaocdn.com/s/He8v783ZuB
+          fetch images/dish_29.jpg https://aka.doubaocdn.com/s/XeDC7VI2pN
+          fetch images/dish_30.jpg https://aka.doubaocdn.com/s/WOCWdMflhq
+          fetch images/dish_31.jpg https://aka.doubaocdn.com/s/p59VrtpLQY
       - name: Commit and push
         run: |
           git config user.name "kids-menu-bot"
@@ -58,5 +67,5 @@ jobs:
           touch .nojekyll
           rm -f images/_probe.jpg
           git add -A
-          git commit -m "menu: add nutrition highlights, allergen notes and cleaner card layout" || echo "nothing to commit"
+          git commit -m "menu: 31 dishes with nutrition highlights, allergens and new card layout" || echo "nothing to commit"
           git push
