@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#ff6b9d" />
+<meta name="description" content="22 道儿童菜分类点菜翻转卡片菜单，支持离线打开和安装到桌面。" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="小小美食家" />
+<title>🍱 小小美食家 · 儿童点菜翻转卡片</title>
+<!-- 零外链：所有 CSS / JS / SVG 插画全部内联，断网双击可看、可打印 -->
+<style>
+  :root{
+    --bg1:#fff6e9; --bg2:#ffe6ef; --card:#ffffff; --ink:#4a3728; --muted:#8a7a6a;
+    --line:#f0e2d2; --shadow:0 8px 24px rgba(180,110,70,.12);
+    --staple:#ff9f43; --cold:#22c19a; --hot:#ff6b6b; --soup:#f5a623; --dessert:#ff7eb3; --drink:#5aa9ff;
+    --ok:#22c55e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    background-attachment:fixed; line-height:1.6; padding-bottom:96px;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:22px 18px 40px}
+
+  /* ===== 顶部 hero（参照 CPA 卡片骨架） ===== */
+  header.hero{
+    position:relative; overflow:hidden;
+    background:linear-gradient(135deg,#ff9a56,#ff6b9d);
+    color:#fff; border-radius:24px; padding:24px 26px 22px; margin-bottom:16px;
+    box-shadow:0 14px 34px rgba(255,107,157,.28);
+  }
+  header.hero::after{
+    content:""; position:absolute; right:-30px; top:-40px; width:180px; height:180px;
+    background:radial-gradient(circle,rgba(255,255,255,.25),transparent 65%); border-radius:50%;
+  }
+  header.hero h1{margin:0 0 6px; font-size:30px; letter-spacing:1px; text-shadow:0 2px 6px rgba(0,0,0,.1)}
+  header.hero p{margin:0 0 14px; font-size:15px; opacity:.95}
+  .badges{display:flex; flex-wrap:wrap; gap:9px}
+  .badge{
+    background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.4);
+    padding:5px 13px; border-radius:999px; font-size:13px; backdrop-filter:blur(4px);
+  }
+  .badge b{font-weight:800}
+
+  /* ===== 玩法提示条 ===== */
+  .howto{
+    background:linear-gradient(135deg,#fffaf2,#fff0f6); border:1px dashed #ffc9a0;
+    border-radius:16px; padding:12px 16px; margin-bottom:16px; font-size:14px; color:#a2622e;
+  }
+  .howto b{color:#e8590c}
+
+  /* ===== 分类筛选 chips ===== */
+  .filters{display:flex; flex-wrap:wrap; gap:9px; margin-bottom:18px}
+  .chip{
+    border:2px solid transparent; background:#fff; color:var(--ink);
+    padding:8px 16px; border-radius:999px; font-size:14.5px; font-weight:700;
+    cursor:pointer; box-shadow:0 3px 10px rgba(180,110,70,.1); transition:.18s; user-select:none;
+  }
+  .chip:hover{transform:translateY(-2px)}
+  .chip.active{color:#fff; box-shadow:0 6px 16px rgba(0,0,0,.15)}
+  .chip[data-cat="all"].active{background:linear-gradient(135deg,#ff9a56,#ff6b9d)}
+  .chip[data-cat="staple"].active{background:var(--staple)}
+  .chip[data-cat="cold"].active{background:var(--cold)}
+  .chip[data-cat="hot"].active{background:var(--hot)}
+  .chip[data-cat="soup"].active{background:var(--soup)}
+  .chip[data-cat="dessert"].active{background:var(--dessert)}
+  .chip[data-cat="drink"].active{background:var(--drink)}
+
+  /* ===== 卡片网格 ===== */
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(238px,1fr)); gap:18px}
+  .flip{perspective:1100px; height:342px; cursor:pointer}
+  .flip-inner{position:relative; width:100%; height:100%; transition:transform .62s cubic-bezier(.2,.8,.2,1); transform-style:preserve-3d}
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .face{
+    position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    border-radius:20px; border:3px solid var(--accent,#ffb26b); background:var(--card);
+    box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column;
+  }
+  .flip:hover .face{box-shadow:0 14px 30px rgba(180,110,70,.22)}
+  .front .art{flex:1; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:6px}
+  .food-img{width:100%; height:100%; object-fit:cover; border-radius:14px; display:block}
+  .front .fmeta{padding:4px 14px 14px; text-align:center}
+  .front .fname{font-size:20px; font-weight:800; margin-bottom:4px}
+  .front .cat-tag{
+    display:inline-block; color:#fff; font-size:12px; font-weight:700;
+    padding:3px 11px; border-radius:999px; background:var(--accent,#ffb26b);
+  }
+  .flip-hint{
+    position:absolute; top:9px; right:9px; font-size:12px; font-weight:700;
+    background:rgba(255,255,255,.85); color:#a2622e; padding:3px 9px; border-radius:999px;
+  }
+  .rec{
+    position:absolute; top:9px; left:9px; font-size:12px; font-weight:800;
+    background:#ff4757; color:#fff; padding:3px 10px; border-radius:999px; box-shadow:0 3px 8px rgba(255,71,87,.35);
+  }
+  .back{transform:rotateY(180deg); padding:16px 16px 14px; color:#fff; background:linear-gradient(160deg,var(--accent),#0002)}
+  .back .bhead{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+  .back .bname{font-size:19px; font-weight:800}
+  .back .price{font-size:26px; font-weight:900; text-shadow:0 2px 4px rgba(0,0,0,.15)}
+  .back .price small{font-size:14px}
+  .back .block{margin-top:10px}
+  .back .lbl{font-size:12px; font-weight:800; opacity:.9; letter-spacing:.5px}
+  .back .txt{font-size:13.5px; line-height:1.45}
+  .back .fun{
+    font-size:12.5px; line-height:1.4; background:rgba(255,255,255,.18);
+    border-radius:10px; padding:6px 9px; margin-top:8px;
+  }
+  .add-btn{
+    margin-top:auto; width:100%; border:none; cursor:pointer;
+    background:#fff; color:var(--accent,#e8590c); font-size:16px; font-weight:900;
+    padding:11px; border-radius:14px; box-shadow:0 4px 10px rgba(0,0,0,.15); transition:.15s;
+  }
+  .add-btn:hover{transform:scale(1.03)}
+  .add-btn:active{transform:scale(.96)}
+
+  /* ===== 底部点单栏 ===== */
+  .cart-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:rgba(255,255,255,.96); backdrop-filter:blur(10px);
+    border-top:2px solid var(--line); box-shadow:0 -6px 22px rgba(180,110,70,.14);
+    padding:12px 18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .cart-bar .sum{display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700}
+  .cart-bar .sum .cnt{
+    background:#ff6b9d; color:#fff; width:30px; height:30px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center; font-weight:900;
+  }
+  .cart-bar .sum .money{color:#e8590c; font-size:21px; font-weight:900}
+  .cart-bar .spacer{flex:1}
+  .btn{
+    border:none; cursor:pointer; font-weight:800; font-size:15px; border-radius:14px; padding:11px 20px; transition:.15s;
+  }
+  .btn:active{transform:scale(.96)}
+  .btn-ghost{background:#fff0e4; color:#d2691e}
+  .btn-main{background:linear-gradient(135deg,#ff9a56,#ff6b9d); color:#fff; box-shadow:0 5px 14px rgba(255,107,157,.35)}
+  .btn-main:disabled{opacity:.5; cursor:not-allowed; box-shadow:none}
+
+  /* ===== 点单清单面板 ===== */
+  .cart-panel{
+    position:fixed; right:18px; bottom:82px; z-index:39;
+    width:340px; max-width:calc(100vw - 36px); max-height:60vh; overflow:auto;
+    background:#fff; border-radius:20px; border:2px solid var(--line); box-shadow:0 14px 40px rgba(120,70,40,.25);
+    padding:14px; display:none;
+  }
+  .cart-panel.open{display:block; animation:pop .22s ease}
+  .cart-panel h3{margin:0 0 10px; font-size:17px}
+  .ci{display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed var(--line)}
+  .ci .nm{flex:1; font-size:14.5px; font-weight:700}
+  .ci .sub{font-size:12px; color:var(--muted); font-weight:500}
+  .stepper{display:flex; align-items:center; gap:7px}
+  .stepper button{
+    width:26px; height:26px; border-radius:8px; border:none; cursor:pointer;
+    background:#fff0e4; color:#d2691e; font-size:18px; font-weight:900; line-height:1;
+  }
+  .stepper .q{min-width:18px; text-align:center; font-weight:800}
+  .ci .mini-price{font-weight:800; color:#e8590c; min-width:52px; text-align:right}
+  .empty{text-align:center; color:var(--muted); padding:22px 0; font-size:14px}
+
+  /* ===== 结算弹窗 ===== */
+  .modal{
+    position:fixed; inset:0; z-index:60; background:rgba(60,35,20,.45);
+    display:none; align-items:center; justify-content:center; padding:18px;
+  }
+  .modal.open{display:flex; animation:fade .2s ease}
+  .modal .box{
+    background:#fff; border-radius:24px; padding:24px; width:400px; max-width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.3); animation:pop .25s ease;
+  }
+  .modal h2{margin:0 0 12px; font-size:22px}
+  .modal .row{display:flex; justify-content:space-between; padding:6px 0; font-size:14.5px}
+  .modal .total{border-top:2px dashed var(--line); margin-top:8px; padding-top:12px; font-size:20px; font-weight:900; color:#e8590c}
+  .modal .acts{display:flex; gap:10px; margin-top:18px}
+  .modal .acts .btn{flex:1}
+  .success{text-align:center; padding:10px 0}
+  .success .big{font-size:56px; animation:bounce .6s ease}
+  .success h2{color:#16a34a; margin:8px 0}
+  .success p{color:var(--muted); font-size:14px}
+
+  /* ===== toast ===== */
+  .toast{
+    position:fixed; top:24px; left:50%; transform:translateX(-50%) translateY(-20px);
+    z-index:80; background:#333; color:#fff; padding:11px 20px; border-radius:999px;
+    font-weight:700; font-size:14.5px; opacity:0; pointer-events:none; transition:.28s; box-shadow:0 8px 24px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  footer{text-align:center; color:var(--muted); font-size:12.5px; margin-top:26px}
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes bounce{0%{transform:scale(.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+  @media print{
+    body{background:#fff; padding-bottom:0}
+    .cart-bar,.cart-panel,.modal,.toast,.filters,.flip-hint{display:none!important}
+    .flip,.flip-inner{height:320px}
+    .flip.flipped .flip-inner{transform:none}
+    .back{display:none}
+    .front{position:relative}
+  }
+
+  /* ===== 安装到桌面提示条 ===== */
+  .install-bar{
+    display:none; align-items:center; gap:12px; flex-wrap:wrap;
+    background:linear-gradient(135deg,#fffaf0,#fff0f6); border:2px solid #ffd9a8;
+    border-radius:18px; padding:13px 16px; margin-bottom:16px;
+  }
+  .install-bar .ib-icon{font-size:30px; flex:none}
+  .install-bar .ib-text{flex:1; min-width:180px; font-size:13.5px; color:#a2622e; line-height:1.5}
+  .install-bar .ib-text b{font-size:15px; color:#e8590c; display:block}
+  .install-bar .ib-btn{
+    border:none; cursor:pointer; font-weight:900; font-size:14.5px; color:#fff;
+    background:linear-gradient(135deg,#ff9a56,#ff6b9d); padding:11px 20px; border-radius:14px;
+    box-shadow:0 5px 14px rgba(255,107,157,.35); transition:.15s;
+  }
+  .install-bar .ib-btn:hover{transform:translateY(-2px)}
+  .install-bar .ib-btn:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>🍱 小小美食家 · 儿童点菜菜单</h1>
+    <p>点一点卡片翻过来瞧瞧，喜欢的美味就加进点单吧！</p>
+    <div class="badges">
+      <span class="badge">🍽️ 共 <b>22</b> 道美味</span>
+      <span class="badge">🌈 <b>6</b> 大分类</span>
+      <span class="badge">🥗 营养均衡</span>
+      <span class="badge">👶 适合 <b>3-12</b> 岁</span>
+    </div>
+  </header>
+
+  <div class="howto">
+    🧒 <b>玩法：</b>① 点卡片 → 翻到背面看价格和食材 ② 按「加入点单」③ 底部查看清单、去结算。卡片会记住你上次点的菜哦～
+  </div>
+
+  <div class="install-bar" id="installBar">
+    <div class="ib-icon">📲</div>
+    <div class="ib-text"><b>把它装到桌面上</b><span id="ibHint">点右侧按钮，像 App 一样打开，断网也能点菜</span></div>
+    <button class="ib-btn" id="installBtn">安装到桌面</button>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+
+  <footer>🍚 好好吃饭，长高高！ · 本菜单为趣味演示，价格仅供参考 · 点单自动保存在本设备</footer>
+</div>
+
+<div class="cart-bar">
+  <div class="sum">
+    <span class="cnt" id="cartCnt">0</span>
+    <span>已点菜品</span>
+    <span class="money" id="cartMoney">¥0</span>
+  </div>
+  <div class="spacer"></div>
+  <button class="btn btn-ghost" id="togglePanel">📋 查看清单</button>
+  <button class="btn btn-main" id="checkout" disabled>🧾 去结算</button>
+</div>
+
+<div class="cart-panel" id="cartPanel">
+  <h3>📋 我的点单</h3>
+  <div id="cartList"></div>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 分类定义 ============ */
+const CATS = [
+  {key:"all", label:"🍽️ 全部"},
+  {key:"staple", label:"🍚 主食", color:"var(--staple)"},
+  {key:"cold", label:"🥒 凉菜", color:"var(--cold)"},
+  {key:"hot", label:"🔥 热菜", color:"var(--hot)"},
+  {key:"soup", label:"🍲 汤羹", color:"var(--soup)"},
+  {key:"dessert", label:"🍰 甜品", color:"var(--dessert)"},
+  {key:"drink", label:"🧃 饮品", color:"var(--drink)"}
+];
+
+/* ============ 菜品数据（单一数据源） ============ */
+const DISHES = [
+  {id:1, name:"番茄鸡蛋盖饭", cat:"staple", price:15, rec:true, img:"images/dish_01.jpg",
+   ingredients:"米饭 · 番茄 · 鸡蛋 · 小葱", nutrition:"番茄富含维生素C，鸡蛋补充优质蛋白，能量满满！",
+   fun:"红黄相间像小太阳，拌一拌香到舔盘～"},
+  {id:2, name:"小熊饭团", cat:"staple", price:12, rec:false, img:"images/dish_02.jpg",
+   ingredients:"米饭 · 海苔 · 芝麻", nutrition:"一口一个的小饭团，补充碳水，乖乖吃饭不挑食～",
+   fun:"可爱小熊脸，舍不得下口啦！"},
+  {id:3, name:"卡通意面", cat:"staple", price:18, rec:true, img:"images/dish_03.jpg",
+   ingredients:"意面 · 番茄 · 牛肉丸", nutrition:"面条提供能量，番茄开胃，牛肉丸补充蛋白质。",
+   fun:"卷卷面条像小蛇，卷起来一口吃！"},
+  {id:4, name:"拍黄瓜", cat:"cold", price:8, rec:false, img:"images/dish_04.jpg",
+   ingredients:"黄瓜 · 蒜 · 香醋", nutrition:"黄瓜清爽解腻，水分足，夏天吃最舒服～",
+   fun:"脆脆的，咔嚓咔嚓像在唱歌！"},
+  {id:5, name:"糖拌西红柿", cat:"cold", price:9, rec:false, img:"images/dish_05.jpg",
+   ingredients:"西红柿 · 白糖", nutrition:"番茄富含番茄红素和维生素，酸甜开胃。",
+   fun:"酸酸甜甜，汁水拌饭一绝！"},
+  {id:6, name:"糖醋排骨", cat:"hot", price:28, rec:true, img:"images/dish_06.jpg",
+   ingredients:"猪肋排 · 糖 · 醋 · 酱油", nutrition:"补充优质蛋白和钙，糖醋口味孩子最爱。",
+   fun:"亮晶晶的酱汁，甜甜酸酸超下饭！"},
+  {id:7, name:"可乐鸡翅", cat:"hot", price:22, rec:false, img:"images/dish_07.jpg",
+   ingredients:"鸡翅 · 可乐 · 姜", nutrition:"鸡肉富含蛋白质，酱香浓郁，孩子长身体要多吃。",
+   fun:"亮油油的鸡翅，啃起来真香！"},
+  {id:8, name:"虾仁滑蛋", cat:"hot", price:20, rec:false, img:"images/dish_08.jpg",
+   ingredients:"鸡蛋 · 虾仁 · 葱花", nutrition:"鸡蛋和虾仁都是优质蛋白，嫩嫩滑滑好消化。",
+   fun:"金黄的蛋里藏着粉嘟嘟的虾仁！"},
+  {id:9, name:"玉米排骨汤", cat:"soup", price:18, rec:false, img:"images/dish_09.jpg",
+   ingredients:"玉米 · 排骨 · 胡萝卜", nutrition:"汤水清淡滋补，玉米香甜，补充水分和营养。",
+   fun:"甜甜的玉米，喝完小肚子暖乎乎～"},
+  {id:10, name:"南瓜小米粥", cat:"soup", price:10, rec:false, img:"images/dish_10.jpg",
+   ingredients:"南瓜 · 小米", nutrition:"南瓜富含胡萝卜素，小米养胃，暖暖的非常好消化。",
+   fun:"金黄金黄的，像一碗小太阳粥～"},
+  {id:11, name:"草莓冰淇淋", cat:"dessert", price:12, rec:false, img:"images/dish_11.jpg",
+   ingredients:"冰淇淋 · 草莓 · 蛋筒", nutrition:"奶香浓，钙质足；偶尔吃一点，快乐加倍～",
+   fun:"粉粉的草莓球，一口一个小幸福！"},
+  {id:12, name:"鲜榨橙汁", cat:"drink", price:10, rec:false, img:"images/dish_12.jpg",
+   ingredients:"鲜橙 · 冰块", nutrition:"满满维生素C，鲜榨无添加，帮身体打败小病菌！",
+   fun:"一根吸管，咕噜咕噜喝光光～"},
+  {id:13, name:"虾仁蛋炒饭", cat:"staple", price:16, rec:false, img:"images/dish_13.jpg",
+   ingredients:"米饭 · 虾仁 · 鸡蛋 · 青豆 · 胡萝卜", nutrition:"虾仁和鸡蛋提供蛋白质，炒饭搭配蔬菜，主食能量充足。",
+   fun:"粒粒分明，虾仁藏在饭粒里～"},
+  {id:14, name:"蔬菜鸡肉小馄饨", cat:"staple", price:16, rec:false, img:"images/dish_14.jpg",
+   ingredients:"小馄饨 · 鸡肉 · 青菜", nutrition:"馄饨面皮提供碳水，鸡肉补充蛋白质，清汤好消化。",
+   fun:"一口一个小馄饨，暖乎乎下肚～"},
+  {id:15, name:"鲜果酸奶杯", cat:"dessert", price:12, rec:false, img:"images/dish_15.jpg",
+   ingredients:"酸奶 · 草莓 · 香蕉 · 燕麦", nutrition:"酸奶提供钙和蛋白质，水果补充维生素，燕麦增加膳食纤维。",
+   fun:"分层好看，勺子舀到底有惊喜～"},
+  {id:16, name:"番茄炖牛腩", cat:"hot", price:26, rec:false, img:"images/dish_16.jpg",
+   ingredients:"牛腩 · 番茄 · 土豆", nutrition:"牛腩提供优质蛋白和铁，番茄开胃，土豆补充碳水。",
+   fun:"汤汁红亮，拌米饭很下饭～"},
+  {id:17, name:"土豆炖鸡块", cat:"hot", price:24, rec:false, img:"images/dish_17.jpg",
+   ingredients:"鸡块 · 土豆 · 葱花", nutrition:"鸡肉提供蛋白质，土豆绵软饱腹，口味清淡适合儿童。",
+   fun:"土豆炖得软嫩，鸡块鲜香不柴～"},
+  {id:18, name:"清蒸龙利鱼", cat:"hot", price:26, rec:false, img:"images/dish_18.jpg",
+   ingredients:"龙利鱼 · 葱丝 · 蒸鱼汁", nutrition:"鱼肉细嫩好消化，优质蛋白丰富，刺少适合儿童。",
+   fun:"清蒸保留鲜味，鱼肉滑嫩入口～"},
+  {id:19, name:"紫菜蛋花汤", cat:"soup", price:12, rec:false, img:"images/dish_19.jpg",
+   ingredients:"紫菜 · 鸡蛋 · 葱花", nutrition:"鸡蛋补充蛋白质，紫菜含矿物质，汤品补水开胃。",
+   fun:"蛋花飘在汤里，清爽不油腻～"},
+  {id:20, name:"银耳雪梨汤", cat:"soup", price:14, rec:false, img:"images/dish_20.jpg",
+   ingredients:"雪梨 · 银耳 · 枸杞", nutrition:"雪梨水润清甜，银耳温润，适合餐后甜汤。",
+   fun:"勺子舀到软糯银耳，清甜不腻～"},
+  {id:21, name:"牛奶布丁", cat:"dessert", price:12, rec:false, img:"images/dish_21.jpg",
+   ingredients:"牛奶 · 鸡蛋 · 草莓", nutrition:"牛奶提供钙和蛋白质，布丁口感滑嫩，适量食用。",
+   fun:"奶白色布丁配草莓，精致又可爱～"},
+  {id:22, name:"山楂苹果水", cat:"drink", price:10, rec:false, img:"images/dish_22.jpg",
+   ingredients:"苹果 · 山楂 · 温水", nutrition:"苹果清甜，山楂开胃，温热饮品适合儿童少量饮用。",
+   fun:"琥珀色茶汤酸甜柔和，饭后解腻～"}
+];
+
+/* ============ 状态 ============ */
+const CAT_MAP = Object.fromEntries(CATS.map(c=>[c.key,c]));
+const STORE_KEY = "kidsMenuCart_v1";
+let cart = loadCart();
+let activeCat = "all";
+
+function loadCart(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||{} }catch(e){ return {} } }
+function saveCart(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(cart)) }catch(e){} }
+const dishById = id => DISHES.find(d=>d.id===id);
+
+/* ============ 渲染筛选条 ============ */
+function renderFilters(){
+  document.getElementById("filters").innerHTML = CATS.map(c=>
+    `<div class="chip ${c.key===activeCat?'active':''}" data-cat="${c.key}">${c.label}</div>`
+  ).join("");
+  document.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{
+    activeCat = ch.dataset.cat; renderFilters(); renderGrid();
+  });
+}
+
+/* ============ 渲染卡片 ============ */
+function renderGrid(){
+  const list = activeCat==="all" ? DISHES : DISHES.filter(d=>d.cat===activeCat);
+  document.getElementById("grid").innerHTML = list.map(d=>{
+    const color = CAT_MAP[d.cat].color;
+    return `<div class="flip" data-id="${d.id}" style="--accent:${color}">
+      <div class="flip-inner">
+        <div class="face front">
+          <div class="flip-hint">🔄 点我翻面</div>
+          ${d.rec?'<div class="rec">⭐ 推荐</div>':''}
+          <div class="art"><img class="food-img" src="${d.img}" alt="${d.name}" loading="lazy"></div>
+          <div class="fmeta"><div class="fname">${d.name}</div><span class="cat-tag">${CAT_MAP[d.cat].label}</span></div>
+        </div>
+        <div class="face back">
+          <div class="bhead"><span class="bname">${d.name}</span><span class="price"><small>¥</small>${d.price}</span></div>
+          <div class="block"><div class="lbl">🥣 主要食材</div><div class="txt">${d.ingredients}</div></div>
+          <div class="block"><div class="lbl">💪 营养小知识</div><div class="txt">${d.nutrition}</div></div>
+          <div class="fun">😄 ${d.fun}</div>
+          <button class="add-btn" data-add="${d.id}">＋ 加入点单</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll(".flip").forEach(card=>{
+    card.onclick = ()=>card.classList.toggle("flipped");
+  });
+  document.querySelectorAll(".add-btn").forEach(btn=>{
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      const id = +btn.dataset.add;
+      cart[id] = (cart[id]||0)+1;
+      saveCart(); renderCart();
+      const d = dishById(id);
+      toast(`已加入 🍽️ ${d.name} ×${cart[id]}`);
+      btn.textContent = "✓ 已加入";
+      setTimeout(()=>{ btn.textContent="＋ 加入点单" }, 900);
+    };
+  });
+}
+
+/* ============ 点单清单 ============ */
+function cartEntries(){ return Object.entries(cart).filter(([,q])=>q>0).map(([id,q])=>({d:dishById(+id),q:+q})).filter(x=>x.d); }
+function totals(){ const e=cartEntries(); return {count:e.reduce((s,x)=>s+x.q,0), money:e.reduce((s,x)=>s+x.d.price*x.q,0)}; }
+
+function renderCart(){
+  const {count,money}=totals();
+  document.getElementById("cartCnt").textContent=count;
+  document.getElementById("cartMoney").textContent="¥"+money;
+  document.getElementById("checkout").disabled = count===0;
+
+  const list=document.getElementById("cartList");
+  const entries=cartEntries();
+  if(!entries.length){ list.innerHTML='<div class="empty">还没点菜，去挑几道喜欢的吧～ 🍜</div>'; return; }
+  list.innerHTML=entries.map(({d,q})=>`<div class="ci">
+    <div class="nm">${d.name}<div class="sub">¥${d.price}/份</div></div>
+    <div class="stepper">
+      <button data-dec="${d.id}">−</button><span class="q">${q}</span><button data-inc="${d.id}">＋</button>
+    </div>
+    <div class="mini-price">¥${d.price*q}</div>
+  </div>`).join("");
+  document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{const id=+b.dataset.inc;cart[id]=(cart[id]||0)+1;saveCart();renderCart();});
+  document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const id=+b.dataset.dec;cart[id]=(cart[id]||0)-1;if(cart[id]<=0)delete cart[id];saveCart();renderCart();});
+}
+
+/* ============ 交互：清单面板 / 结算 / toast ============ */
+const panel=document.getElementById("cartPanel");
+document.getElementById("togglePanel").onclick=()=>panel.classList.toggle("open");
+document.getElementById("checkout").onclick=openCheckout;
+const modal=document.getElementById("modal"), box=document.getElementById("modalBox");
+
+function openCheckout(){
+  const entries=cartEntries(); if(!entries.length) return;
+  const {money}=totals();
+  box.innerHTML=`<h2>🧾 确认点单</h2>
+    ${entries.map(({d,q})=>`<div class="row"><span>${d.name} ×${q}</span><span>¥${d.price*q}</span></div>`).join("")}
+    <div class="row total"><span>合计</span><span>¥${money}</span></div>
+    <div class="acts">
+      <button class="btn btn-ghost" id="cancelBtn">再看看</button>
+      <button class="btn btn-main" id="okBtn">✅ 确认下单</button>
+    </div>`;
+  modal.classList.add("open"); panel.classList.remove("open");
+  document.getElementById("cancelBtn").onclick=()=>modal.classList.remove("open");
+  document.getElementById("okBtn").onclick=confirmOrder;
+}
+function confirmOrder(){
+  const {money}=totals(); const count=totals().count;
+  box.innerHTML=`<div class="success"><div class="big">🎉</div><h2>下单成功！</h2>
+    <p>共 ${count} 份美味，合计 ¥${money}<br/>厨房正在为你准备，稍等一下下～ 🍳</p>
+    <div class="acts"><button class="btn btn-main" id="doneBtn">好嘞！</button></div></div>`;
+  cart={}; saveCart(); renderCart();
+  document.getElementById("doneBtn").onclick=()=>modal.classList.remove("open");
+}
+modal.onclick=(e)=>{ if(e.target===modal) modal.classList.remove("open"); };
+
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),1600);
+}
+
+/* ============ 初始化 ============ */
+renderFilters(); renderGrid(); renderCart();
+
+/* ============ PWA：安装到桌面 + 离线缓存 ============ */
+(function(){
+  var bar = document.getElementById("installBar");
+  var btn = document.getElementById("installBtn");
+  var hint = document.getElementById("ibHint");
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if(!standalone) bar.style.display = "flex";
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferred = e; });
+  btn.onclick = function(){
+    if(deferred){
+      deferred.prompt();
+      deferred.userChoice.then(function(r){
+        if(r.outcome === "accepted"){ toast("🎉 已添加到桌面！"); bar.style.display="none"; }
+        deferred = null;
+      });
+    }else{
+      hint.innerHTML = "苹果设备：点底部「分享」→「添加到主屏幕」<br>安卓设备：浏览器菜单 →「安装应用 / 添加到主屏幕」";
+    }
+  };
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("./sw.js").catch(function(){}); });
+  }
+})();
+</script>
+</body>
+</html>
