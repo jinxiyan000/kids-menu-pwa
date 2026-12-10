@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kids-menu-pwa-v1';
-const IMAGES = ['./images/dish_01.jpg', './images/dish_02.jpg', './images/dish_03.jpg', './images/dish_04.jpg', './images/dish_05.jpg', './images/dish_06.jpg', './images/dish_07.jpg', './images/dish_08.jpg', './images/dish_09.jpg', './images/dish_10.jpg', './images/dish_11.jpg', './images/dish_12.jpg', './images/dish_13.jpg', './images/dish_14.jpg', './images/dish_15.jpg', './images/dish_16.jpg', './images/dish_17.jpg', './images/dish_18.jpg', './images/dish_19.jpg', './images/dish_20.jpg', './images/dish_21.jpg', './images/dish_22.jpg'];
+const CACHE_NAME = 'kids-menu-pwa-v2';
+const IMAGES = Array.from({length:22}, (_, i) => `./images/dish_${String(i + 1).padStart(2, '0')}.jpg`);
 const ASSETS = [
   './',
   './index.html',
