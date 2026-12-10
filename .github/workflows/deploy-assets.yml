@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Download site files and dish photos
         run: |
           set -euo pipefail
@@ -24,7 +25,7 @@ jobs:
             if [ "$size" -lt 200 ]; then echo "failed: $1 ($size bytes)"; exit 1; fi
             echo "ok $1 $size"
           }
-          fetch index.html https://aka.doubaocdn.com/s/i8mXkVEMVJ
+          fetch index.html https://aka.doubaocdn.com/s/pOMagSN3iz
           fetch manifest.json https://aka.doubaocdn.com/s/iJmJLGIMb2
           fetch sw.js https://aka.doubaocdn.com/s/R2fWfIfx65
           fetch icon-192.png https://aka.doubaocdn.com/s/W0dV431iVJ
@@ -60,6 +61,7 @@ jobs:
           fetch images/dish_29.jpg https://aka.doubaocdn.com/s/XeDC7VI2pN
           fetch images/dish_30.jpg https://aka.doubaocdn.com/s/WOCWdMflhq
           fetch images/dish_31.jpg https://aka.doubaocdn.com/s/p59VrtpLQY
+
       - name: Commit and push
         run: |
           git config user.name "kids-menu-bot"
