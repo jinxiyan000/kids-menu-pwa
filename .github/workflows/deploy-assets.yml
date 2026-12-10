@@ -1,0 +1,62 @@
+name: build-site
+
+on:
+  push:
+    paths:
+      - '.github/workflows/deploy-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download site files and dish photos
+        run: |
+          set -euo pipefail
+          mkdir -p images
+          fetch() {
+            curl -fsSL --retry 3 --retry-delay 2 -A "Mozilla/5.0" "$2" -o "$1"
+            size=$(stat -c%s "$1")
+            if [ "$size" -lt 200 ]; then echo "failed: $1 ($size bytes)"; exit 1; fi
+            echo "ok $1 $size"
+          }
+          fetch index.html https://aka.doubaocdn.com/s/SyyPrUi2Y6
+          fetch manifest.json https://aka.doubaocdn.com/s/0INM9FyRKe
+          fetch sw.js https://aka.doubaocdn.com/s/uylBdoPbV4
+          fetch icon-192.png https://aka.doubaocdn.com/s/W0dV431iVJ
+          fetch icon-512.png https://aka.doubaocdn.com/s/NQawgL55tW
+          fetch images/dish_01.jpg https://aka.doubaocdn.com/s/WS4A8qaz6o
+          fetch images/dish_02.jpg https://aka.doubaocdn.com/s/Pt1gOFUOOV
+          fetch images/dish_03.jpg https://aka.doubaocdn.com/s/8t2RpWT07q
+          fetch images/dish_04.jpg https://aka.doubaocdn.com/s/hwW04BpkAU
+          fetch images/dish_05.jpg https://aka.doubaocdn.com/s/UcpSbhjG6n
+          fetch images/dish_06.jpg https://aka.doubaocdn.com/s/yIDT60oTTq
+          fetch images/dish_07.jpg https://aka.doubaocdn.com/s/I50G3KON3S
+          fetch images/dish_08.jpg https://aka.doubaocdn.com/s/BxMkMrJqrM
+          fetch images/dish_09.jpg https://aka.doubaocdn.com/s/R3sgyt7CRt
+          fetch images/dish_10.jpg https://aka.doubaocdn.com/s/OwNd2QfQfr
+          fetch images/dish_11.jpg https://aka.doubaocdn.com/s/1aVI5ctFV2
+          fetch images/dish_12.jpg https://aka.doubaocdn.com/s/JNb7K2BSvw
+          fetch images/dish_13.jpg https://aka.doubaocdn.com/s/o6vuSwcOid
+          fetch images/dish_14.jpg https://aka.doubaocdn.com/s/VHsDxe9V0y
+          fetch images/dish_15.jpg https://aka.doubaocdn.com/s/1nJS9VqThw
+          fetch images/dish_16.jpg https://aka.doubaocdn.com/s/YsDVng6IsS
+          fetch images/dish_17.jpg https://aka.doubaocdn.com/s/khKNyoYGmV
+          fetch images/dish_18.jpg https://aka.doubaocdn.com/s/FYc0s5wEVr
+          fetch images/dish_19.jpg https://aka.doubaocdn.com/s/vKtimGUXpv
+          fetch images/dish_20.jpg https://aka.doubaocdn.com/s/O5tHPG0Vbj
+          fetch images/dish_21.jpg https://aka.doubaocdn.com/s/7QraddKYyt
+          fetch images/dish_22.jpg https://aka.doubaocdn.com/s/PiFnu77bmg
+      - name: Commit and push
+        run: |
+          git config user.name "kids-menu-bot"
+          git config user.email "kids-menu-bot@users.noreply.github.com"
+          touch .nojekyll
+          rm -f images/_probe.jpg
+          git add -A
+          git commit -m "site: add menu page, PWA files, icons and 22 dish photos" || echo "nothing to commit"
+          git push
