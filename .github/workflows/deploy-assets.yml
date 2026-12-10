@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download site files and dish photos
+      - name: Download site assets
         run: |
           set -euo pipefail
           mkdir -p images
@@ -24,20 +24,11 @@ jobs:
             if [ "$size" -lt 200 ]; then echo "failed: $1 ($size bytes)"; exit 1; fi
             echo "ok $1 $size"
           }
-          fetch index.html https://aka.doubaocdn.com/s/qxjNFNYWf8
+          fetch index.html https://aka.doubaocdn.com/s/ZAUep8DUSn
           fetch manifest.json https://aka.doubaocdn.com/s/vk1fmQxtsv
           fetch sw.js https://aka.doubaocdn.com/s/MAffIdp0Ha
           fetch icon-192.png https://aka.doubaocdn.com/s/W0dV431iVJ
           fetch icon-512.png https://aka.doubaocdn.com/s/NQawgL55tW
-          fetch images/dish_23.jpg https://aka.doubaocdn.com/s/EEkoM0nWXu
-          fetch images/dish_24.jpg https://aka.doubaocdn.com/s/SYF7713HWu
-          fetch images/dish_25.jpg https://aka.doubaocdn.com/s/buLC7uUPYQ
-          fetch images/dish_26.jpg https://aka.doubaocdn.com/s/zv0C40zINx
-          fetch images/dish_27.jpg https://aka.doubaocdn.com/s/nJnDWlsPOl
-          fetch images/dish_28.jpg https://aka.doubaocdn.com/s/1kuZErZloQ
-          fetch images/dish_29.jpg https://aka.doubaocdn.com/s/FaiC7O5VAT
-          fetch images/dish_30.jpg https://aka.doubaocdn.com/s/lAvWPh1Z3A
-          fetch images/dish_31.jpg https://aka.doubaocdn.com/s/l6yfPat41i
       - name: Commit and push
         run: |
           git config user.name "kids-menu-bot"
