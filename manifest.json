@@ -1,7 +1,7 @@
 {
   "name": "小小美食家 · 儿童点菜菜单",
   "short_name": "小小美食家",
-  "description": "31 道儿童菜分类点菜翻转卡片菜单，支持离线打开。",
+  "description": "31 道儿童菜分类点菜翻转卡片菜单，背面标明营养亮点、过敏原与吃法建议，支持离线打开。",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "./index.html",
